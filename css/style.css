@@ -1,0 +1,472 @@
+:root {
+  --bg: #efe7d6;              /* paper */
+  --card: #fffcf6;
+  --ink: #1d2025;
+  --muted: #5e636a;
+  --faint: #7b7d80;           /* the footer: quieter than --muted, 3.4:1 on --bg */
+  --line: #e5dccb;
+  --soft: #f3ecdf;
+  --indigo: #214bc9;          /* the quiver, and the page's own accent */
+  --indigo-soft: #e7effe;
+  --orange: #c2410c;          /* the IdThick package card */
+  --orange-soft: #fdeee2;
+  --teal: #0b7a8c;            /* the zeta functions card, local and topological alike */
+  --teal-soft: #e1f2f4;
+  --grape: #8641ca;           /* the About card */
+  --grape-soft: #f6f1fe;
+  --accent: var(--indigo);
+  --accent-ink: #ffffff;
+  --disc-opacity: .85;        /* the poles on the number line */
+  --accent-soft: var(--indigo-soft);
+  --glyph: #3762d2;           /* the shape pictures */
+  --glow-a: rgba(33, 75, 201, .12);
+  --glow-b: rgba(194, 65, 12, .06);
+  --glow-c: rgba(11, 122, 140, .10);
+  --vertex: #162f72;
+  --vertex-fill: #e7effe;
+  --arc: #607ec2;
+  --warn: #a2331f;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(20, 20, 20, .04), 0 10px 30px rgba(20, 20, 20, .05);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* dark: the system's choice unless the reader picked light with the button
+   (js/theme.js), or picked dark */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1220;
+    --card: #161b2b;
+    --ink: #e9e7e2;
+    --muted: #9ca3b2;
+    --faint: #676d7c;
+    --line: #2a3047;
+    --soft: #1d2336;
+    --indigo: #87acfe;
+    --indigo-soft: #1b2a4c;
+    --orange: #fb923c;
+    --orange-soft: #3a2414;
+    --teal: #45c6d6;
+    --teal-soft: #11313a;
+    --grape: #bd87ff;
+    --grape-soft: #291f3f;
+    --accent: var(--indigo);
+    --accent-ink: #0d1424;
+    --disc-opacity: .9;
+    --accent-soft: var(--indigo-soft);
+    --glyph: #7ba2f9;
+    --glow-a: rgba(135, 172, 254, .15);
+    --glow-b: rgba(251, 146, 60, .07);
+    --glow-c: rgba(69, 198, 214, .11);
+    --vertex: #c5d8ff;
+    --vertex-fill: #1f2f54;
+    --arc: #7491d0;
+    --warn: #ff9a85;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1220;
+  --card: #161b2b;
+  --ink: #e9e7e2;
+  --muted: #9ca3b2;
+  --faint: #676d7c;
+  --line: #2a3047;
+  --soft: #1d2336;
+  --indigo: #87acfe;
+  --indigo-soft: #1b2a4c;
+  --orange: #fb923c;
+  --orange-soft: #3a2414;
+  --teal: #45c6d6;
+  --teal-soft: #11313a;
+  --grape: #bd87ff;
+  --grape-soft: #291f3f;
+  --accent: var(--indigo);
+  --accent-ink: #0d1424;
+  --disc-opacity: .9;
+  --accent-soft: var(--indigo-soft);
+  --glyph: #7ba2f9;
+  --glow-a: rgba(135, 172, 254, .15);
+  --glow-b: rgba(251, 146, 60, .07);
+  --glow-c: rgba(69, 198, 214, .11);
+  --vertex: #c5d8ff;
+  --vertex-fill: #1f2f54;
+  --arc: #7491d0;
+  --warn: #ff9a85;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 0% -8%, var(--glow-a), transparent 70%) no-repeat,
+    radial-gradient(700px 360px at 55% -14%, var(--glow-b), transparent 70%) no-repeat,
+    radial-gradient(820px 420px at 100% -12%, var(--glow-c), transparent 70%) no-repeat,
+    var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--sans);
+}
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+.muted { color: var(--muted); }
+
+/* ---------------------------------------------------------------- header */
+.top { padding: 34px 0 18px; }
+/* the buttons sit in the corner, beside the title, so the lede below can use the full width */
+.top .wrap { position: relative; }
+.top-actions { position: absolute; top: 0; right: 20px; display: flex; align-items: center; gap: 8px; }
+/* About and the light/dark button: a pair, in the page's own colour (as the
+   editor's buttons), both 36px tall */
+.top-link, .theme-toggle {
+  height: 36px; margin-top: 2px;
+  border: 1px solid color-mix(in srgb, var(--indigo) 22%, transparent); border-radius: 10px;
+  background: var(--indigo-soft); color: color-mix(in srgb, var(--indigo) 80%, var(--ink));
+  transition: background .15s, border-color .15s, color .15s;
+}
+.top-link:hover, .theme-toggle:hover {
+  background: color-mix(in srgb, var(--indigo) 12%, var(--indigo-soft));
+  border-color: color-mix(in srgb, var(--indigo) 55%, transparent);
+}
+.top-link { display: inline-flex; align-items: center; padding: 0 14px; font-size: 14px; text-decoration: none; }
+.top-link:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.theme-toggle { flex: none; display: inline-grid; place-items: center; width: 36px; cursor: pointer; }
+/* in dark mode it would sink into the navy: a brighter edge and icon */
+.theme-toggle[data-showing="dark"] {
+  color: var(--indigo);
+  border-color: color-mix(in srgb, var(--indigo) 45%, transparent);
+}
+.theme-toggle[data-showing="dark"]:hover { color: var(--ink); border-color: var(--indigo); }
+.theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .sun, .theme-toggle[data-showing="dark"] .moon { display: none; }
+.theme-toggle[data-showing="dark"] .sun { display: block; }
+.top h1 { margin: 0; padding-right: 140px; font: 600 34px/1.15 var(--serif); letter-spacing: -.01em; }   /* clear of the buttons */
+.lede { margin: 10px 0 0; color: var(--muted); font-size: 16px; }
+
+/* ------------------------------------------------------------------ grid */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 20px;
+  align-items: start;
+  padding-bottom: 20px;
+}
+@media (max-width: 960px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  min-width: 0;
+}
+.editor-card { position: sticky; top: 16px; box-shadow: inset 0 3px 0 var(--indigo), var(--shadow); }
+.result-card { box-shadow: inset 0 3px 0 var(--accent), var(--shadow); }
+@media (max-width: 960px) { .editor-card { position: static; } }
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.card-head h2 { margin: 0; font: 600 22px/1.2 var(--serif); }
+
+/* --------------------------------------------------------------- buttons */
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* tinted with the card's colour: indigo in the editor, the kind's in the
+   result card (the copy buttons, the arrows, Go to and the link); the text is
+   pulled towards the ink, for contrast */
+.toolbar button, button.ghost, button.icon, #goto {
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--accent-soft);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
+  border-radius: 8px;
+  transition: background .15s, border-color .15s;
+}
+.toolbar button, button.ghost { padding: 4px 11px; font-size: 13.5px; cursor: pointer; }
+.toolbar button:hover, button.ghost:hover, button.icon:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; cursor: pointer; }
+button.icon:disabled { opacity: .35; cursor: default; }
+button.icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.section-label { margin-bottom: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); }   /* like .slider-label */
+button.link { border: 0; background: none; padding: 2px 0; color: var(--accent); cursor: pointer; font-size: 13px; }
+
+.seg { display: inline-flex; align-items: center; background: var(--soft); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button {
+  border: 0; background: transparent; border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  font-size: 14px; color: var(--muted); transition: background .15s, color .15s;
+}
+.seg button:hover:not(:disabled) { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.result-card { --accent: var(--teal); --accent-soft: var(--teal-soft); }
+#kind button[aria-pressed="true"] { color: var(--accent); }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+
+/* -------------------------------------------------------------- n slider */
+/* GeoGebra-style: it snaps to whole numbers, with a dot and a number at each.
+   The native range input lies on top with only its knob showing, so keys,
+   touch and screen readers work as usual. The rail's centre, the knob's and
+   the dots' are all 13px from the top. */
+.slider { display: flex; align-items: flex-start; gap: 14px; padding: 0 4px 0 0; }   /* its label lines up with the card's other text */
+.controls .slider { margin-top: 6px; }
+.slider-label { flex: none; line-height: 26px; font-size: 13.5px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.slider-body {
+  --r: 9px; --steps: 2; --frac: .5;          /* knob radius; set by app.js */
+  position: relative; height: 42px; flex: 0 1 auto; min-width: 0;
+  width: calc(var(--steps) * 56px + 2 * var(--r)); max-width: 320px;
+}
+.slider-rail { position: absolute; left: var(--r); right: var(--r); top: 11.5px; height: 3px; border-radius: 3px; background: var(--line); }
+.slider-fill { height: 100%; width: calc(var(--frac) * 100%); border-radius: inherit; background: var(--accent); }
+.slider-ticks { position: absolute; left: var(--r); right: var(--r); top: 0; bottom: 0; pointer-events: none; }
+.slider-tick { position: absolute; top: 0; bottom: 0; width: 0; }
+.slider-tick::before {
+  content: ""; position: absolute; top: 9.5px; left: -3.5px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--line);
+}
+.slider-tick.on::before { background: var(--accent); }
+.slider-tick button {
+  position: absolute; top: 25px; left: 0; transform: translateX(-50%); pointer-events: auto;
+  border: 0; background: none; padding: 0 4px; font-size: 12px; line-height: 1.3; color: var(--muted);
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.slider-tick.current button { color: var(--accent); font-weight: 700; font-size: 13px; }
+.slider-tick.missing button { opacity: .4; }
+.slider input {
+  position: absolute; left: 0; top: 0; width: 100%; height: 26px; margin: 0;
+  background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer;
+}
+.slider input:focus { outline: none; }
+.slider input::-webkit-slider-runnable-track { height: 26px; background: transparent; }
+.slider input::-moz-range-track { height: 26px; background: transparent; }
+.slider input::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: 4px;
+  border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent-soft); transition: box-shadow .15s;
+}
+.slider input::-moz-range-thumb {
+  width: 18px; height: 18px; border: 0; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 0 var(--accent-soft); transition: box-shadow .15s;
+}
+.slider input:hover::-webkit-slider-thumb, .slider input:active::-webkit-slider-thumb,
+.slider input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 7px var(--accent-soft); }
+.slider input:hover::-moz-range-thumb, .slider input:active::-moz-range-thumb,
+.slider input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 7px var(--accent-soft); }
+
+/* ---------------------------------------------------------------- canvas */
+/* the drawing area, a little narrower than the card and centred, with the
+   drawing tools (Tidy, Undo, Clear) as icons in its top right corner */
+.canvas-wrap { position: relative; width: 90%; margin-inline: auto; }
+.canvas-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.canvas-tools button.icon { width: 30px; height: 30px; background: var(--card); }
+.canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 640 / 400;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle, var(--line) 1px, transparent 1.2px) 0 0 / 22px 22px,
+    var(--card);
+  border: 1px solid var(--line);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;              /* no iOS menu on a long press */
+}
+.canvas-hint { fill: var(--muted); font: 15px var(--sans); pointer-events: none; }
+.arc { cursor: pointer; }
+.arc-hit { stroke: transparent; stroke-width: 18; }
+.arc-line { stroke: var(--arc); stroke-width: 3.4; stroke-linecap: round; }
+.arc-head { fill: var(--arc); }
+.arc:hover .arc-line { stroke: var(--accent); }
+.arc:hover .arc-head { fill: var(--accent); }
+.vertex { cursor: grab; }
+.vertex:active { cursor: grabbing; }
+.vertex-halo { fill: transparent; }
+.vertex-dot { fill: var(--vertex-fill); stroke: var(--vertex); stroke-width: 2.2; }
+.vertex:hover .vertex-dot { stroke: var(--accent); }
+.vertex.selected .vertex-halo { fill: var(--accent-soft); }
+.vertex.selected .vertex-dot { fill: var(--accent); stroke: var(--accent); }
+
+/* the line under the canvas saying what a click does now */
+.hintbar { display: grid; margin-top: 10px; }
+.hintbar > * { grid-area: 1 / 1; }           /* the message and the sizer overlap */
+.hint { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.hint-sizer { display: grid; visibility: hidden; }
+.hint-sizer > span { grid-area: 1 / 1; }
+.hint.warn { color: var(--warn); }
+
+/* ---------------------------------------------------------------- shapes */
+.shapes { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.shape-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+.tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px;
+  padding: 7px 2px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+  color: var(--muted); font-size: 11.5px; line-height: 1.25; text-align: center; cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.tile:hover { color: var(--ink); border-color: var(--muted); }
+.tile[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
+.tile svg { width: 44px; height: 34px; color: var(--glyph); }
+.tile[aria-pressed="true"] svg { color: var(--accent); }
+.tile .katex { font-size: 1.12em; }
+.glyph-line { stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; opacity: .7; }
+.glyph-dot { fill: currentColor; }
+.glyph-die { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.shapes .slider { margin-top: 12px; }
+
+/* --------------------------------------------------------------- results */
+/* the Quiver card's head: the title and which tree it is, then the way to
+   other trees (on a line of their own when there is no room) */
+.quiver-head { flex-wrap: wrap; gap: 8px 10px; }
+.ident { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* sized so that the title, Q = Q(P_{8,1375}) and the nav fit on one line in the
+   narrower column at full width */
+.ident-name { font-size: 18px; line-height: 1.2; white-space: nowrap; }
+.nav { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+#goto { width: 120px; height: 32px; padding: 0 9px; font-size: 13.5px; color: var(--ink); }
+#goto:hover, #goto:focus { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+#goto::placeholder { color: var(--muted); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+.result { position: relative; min-height: 240px; transition: opacity .2s; }
+.result.loading { opacity: .45; }
+.result.loading::after { content: "Loading…"; position: absolute; top: 6px; right: 0; font-size: 12.5px; color: var(--muted); }
+/* the label takes the copy buttons' place, which would copy the old function */
+.result.loading .actions { visibility: hidden; }
+/* Z as one fraction, when it fits */
+.fraction { overflow-x: auto; overflow-y: hidden; padding: 2px 0 6px; }
+.fraction .katex-display { margin: .55em 0 .45em; }
+.fraction .katex { font-size: 1.24em; }
+.empty { color: var(--muted); padding: 40px 0; text-align: center; }
+/* the header: Z = N / D, with the copy buttons beside it, or below it when
+   they do not fit */
+.res-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.res-head > .fraction, .res-head > .res-title { min-width: 0; }
+.res-title { font-size: 1.05em; }
+.block { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.block-label { display: flex; gap: 10px; align-items: baseline; font-weight: 600; font-size: 13.5px; margin-bottom: 4px; }
+.block-label .sub { font-weight: 400; color: var(--muted); }
+.block-label .toggle { margin-left: auto; font-weight: 400; white-space: nowrap; }
+.math-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.math-display .katex-display { margin: .4em 0; text-align: left; }
+.math-display .katex-display > .katex { text-align: left; }
+.math-flow { font-size: 1.05em; line-height: 2; overflow-wrap: anywhere; padding: 4px 0; max-height: 60vh; overflow-y: auto; }
+.note { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.rows { max-height: 62vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 2px 12px; }
+.nrow { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.nrow:last-child { border-bottom: 0; }
+.nrow .lab { color: var(--muted); padding-top: 1px; }
+.nrow .poly { line-height: 1.9; min-height: 1.9em; overflow-wrap: anywhere; }
+.nrow.pending .poly { background: linear-gradient(90deg, var(--soft), transparent); border-radius: 6px; }
+
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 12px 0 4px; }
+.fact-label { font-weight: 600; font-size: 13.5px; margin-bottom: 6px; }
+/* a dot before the poles, the functional equation and the coincidence residue (not N and D). With
+   the Visualize button the label is a flex row, so the dot goes inside its title instead. */
+.fact-label::before, .fact-label.with-toggle > span:first-child::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px;
+  border-radius: 50%; background: var(--accent); vertical-align: 2px;
+}
+.fact-label.with-toggle::before { content: none; }
+.fact-label.with-toggle > span:first-child { padding-left: 14px; text-indent: -14px; }   /* a wrapped title lines up after the dot */
+.fact-label .sub { font-weight: 400; color: var(--muted); white-space: nowrap; }
+.chip-more { align-self: center; padding: 3px 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; align-content: flex-start;
+  min-height: 39px; }                                    /* as tall as .pole-line: Visualize never makes the card grow */
+.chip { display: inline-flex; gap: 8px; align-items: baseline; border: 1px solid transparent; border-radius: 999px; padding: 3px 11px; font-size: 14px; background: var(--accent-soft); }
+.chip .ord { color: var(--accent); font-size: 12.5px; }
+.fact-label.with-toggle { display: flex; align-items: baseline; gap: 6px; }
+.fact-label .toggle { margin-left: auto; font-weight: 400; white-space: nowrap; }
+
+/* the poles on the number line (Visualize): dots whose area grows with the order */
+.pole-line { position: relative; margin: 0 16px; height: 39px; }   /* room at the ends for the dots; see .chips */
+.pole-line svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pl-axis { stroke: var(--muted); stroke-width: 1.2; }
+.pl-tick { stroke: var(--muted); stroke-width: 1.6; }
+.pl-minor { stroke-width: 1.4; }
+.pl-disc { fill: var(--accent); fill-opacity: var(--disc-opacity); }
+.pl-hit { fill: transparent; }
+.pl-pole { cursor: default; }
+.pl-pole:hover .pl-disc { fill-opacity: 1; }
+.pl-label { position: absolute; transform: translateX(-50%); line-height: 1; white-space: nowrap; pointer-events: none; font-size: 13.5px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; padding: 4px 0 10px; }
+
+
+/* ----------------------------------------------------------------- about */
+.about { --accent: var(--grape); --accent-soft: var(--grape-soft); box-shadow: inset 0 3px 0 var(--accent), var(--shadow); }
+.about-package { --accent: var(--orange); --accent-soft: var(--orange-soft); }   /* Background stays purple */
+.about-row { align-items: stretch; }   /* side by side, the two cards are as tall as each other */
+/* ... and their last lines line up: the package card spreads its extra height
+   evenly between its paragraphs (the code and its timing line move as one),
+   and Background puts any extra height above its last line */
+@media (min-width: 961px) {
+  .about-row .about { display: flex; flex-direction: column; }
+  .about-row .about-block { flex: 1; display: flex; flex-direction: column; }
+  .about-package .about-block { justify-content: space-between; }
+  .about-zeta .about-block > :last-child { margin-top: auto; padding-top: .75em; }
+}
+.about h2 { margin: 0 0 12px; font: 600 22px/1.2 var(--serif); }
+#about-title:focus { outline: none; }        /* focused only to move a screen reader there */
+/* two cards in the columns of the cards above (.grid): the package under the
+   quiver, the zeta functions under the result; on one column they follow the
+   source order, the zeta functions first */
+@media (min-width: 961px) {
+  .about-package { grid-column: 1; grid-row: 1; }
+  .about-zeta { grid-column: 2; grid-row: 1; }
+}
+.about-block { max-width: 70ch; }
+.about-block p, .about-block ul { margin: 0; font-size: 14.5px; line-height: 1.6; }
+.about-block p + p { margin-top: .75em; }
+.about-math { overflow-x: auto; overflow-y: hidden; font-size: 14.5px; }
+.about-math .katex-display { margin: .6em 0; }
+.about-block .about-math + p { margin-top: 0; }
+.about-block ul { padding-left: 1.2em; }
+.about-block li + li { margin-top: 4px; }
+.about-block li::marker { color: var(--accent); }
+.about code {
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink)); border-radius: 5px; padding: 1px 5px;
+}
+.about a { color: var(--accent); text-underline-offset: 2px; }
+/* a term where it is defined: bold, in the link colour, not underlined */
+.about dfn { font-style: normal; font-weight: 600; color: var(--accent); }
+/* the SageMath code at the end, with its Copy button in the top right corner */
+.code-block { position: relative; margin-top: 10px; }
+.code-block + p { margin-top: .9em; }
+.about-block .code-time { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+/* a rule between the code and what follows, as between the drawing and the shapes */
+.about-block .package-more { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.code-block pre {
+  margin: 0; padding: 12px 14px; overflow-x: auto;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 10px; font: 13.5px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.about .code-block code { font: inherit; background: none; border: 0; padding: 0; color: var(--ink); }
+.code-block button { position: absolute; top: 8px; right: 8px; background: var(--card); }
+@media (max-width: 600px) { .code-block pre { font-size: 12.5px; } }
+/* the footer: quiet, all in --faint; the link home until pointed at, the
+   GitHub link (in a sentence) with a faint underline so that it reads as a link */
+.foot a { color: inherit; text-decoration: none; }
+.foot a:hover, .foot a:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.about .katex { white-space: nowrap; }       /* short formulas: t = q^{-s} stays on one line */
+.foot { padding: 6px 20px 36px; text-align: center; font-size: 12.5px; color: var(--faint); }
+.foot p { margin: 0; }
+.foot p + p { margin-top: 4px; }
+.foot p + p a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--faint) 55%, transparent); text-underline-offset: 2px; }
+
+/* ----------------------------------------------------------------- toast */
+.toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 12px);
+  background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 10px;
+  font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  max-width: calc(100vw - 32px);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
