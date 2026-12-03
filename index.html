@@ -18,8 +18,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="A tree quiver on three vertices and its local zeta function of rank 2.">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" href="vendor/tex-gyre-pagella/texgyrepagella-bold.woff2" as="font" type="font/woff2" crossorigin>
   <script src="js/theme.js"></script>
   <script defer src="vendor/katex/katex.min.js"></script>
   <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
@@ -66,6 +70,9 @@
         <div class="canvas-tools" role="toolbar" aria-label="Drawing tools">
           <button class="icon" data-act="tidy" aria-label="Tidy" title="Tidy: lay out as a Hasse diagram, every arrow pointing up">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M12 7.2V12M6 16.8V12h12v4.8"/></svg>
+          </button>
+          <button class="icon" data-act="dual" aria-label="Dual" title="Dual: reverse every arrow">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V4M4.5 7.5L8 4l3.5 3.5"/><path d="M16 4v16M12.5 16.5L16 20l3.5-3.5"/></svg>
           </button>
           <button class="icon" data-act="undo" aria-label="Undo" title="Undo (⌘Z / Ctrl-Z)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -140,20 +147,21 @@
       <h2 id="package-title">The IdThick package</h2>
       <div class="about-block">
         <p>
-          All of the rational functions shown here were precomputed with <a href="https://joshmaglione.com/idthick">IdThick</a>, a SageMath package. 
+          All of the rational functions shown here were precomputed with <a href="https://joshmaglione.com/IdThick/rational-functions/">IdThick</a>, a SageMath package. 
         </p>
         <p>
-          To compute the above example on your own machine, run the following in SageMath with IdThick installed.
+          To compute the above example on your own machine, run the following in SageMath with IdThick <a href="https://joshmaglione.com/IdThick/#install">installed</a>.
         </p>
         <div class="code-group">
           <div class="code-block">
             <pre><code id="sage-code">import idthick as it
 P = it.tree_poset(4, 5)
 it.local_zeta_function(P, 2, database=False)</code></pre>
-            <button class="ghost" id="copy-code" type="button">Copy code</button>
+            <button class="ghost" id="copy-code" type="button" aria-label="Copy the code"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>Copy</button>
           </div>
           <p class="code-time" id="sage-time" hidden></p>
         </div>
+        <hr class="package-rule">
         <p class="package-more">
           This page covers trees with at most&nbsp;8 vertices and ranks at most&nbsp;3.
           IdThick computes these zeta functions for any forest quiver and any rank,
@@ -163,7 +171,7 @@ it.local_zeta_function(P, 2, database=False)</code></pre>
           up to&nbsp;13 vertices. 
           </p>
           <p>
-          See the <a href="https://joshmaglione.com/idthick">documentation</a> for more information.
+          See the <a href="https://joshmaglione.com/IdThick">documentation</a> for more information.
         </p>
       </div>
     </section>

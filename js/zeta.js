@@ -271,6 +271,22 @@ export function endsTeX({ head, tail, all }) {
   return part(head, true) + " + \\cdots" + part(tail, false);
 }
 
+// A factored numerator {c, f: [[factor, exponent], ...]} (build/factor.py),
+// each factor in the record's own format: the constant (left out when it is 1),
+// then the factors, in parentheses unless they are a single term. With k, a
+// factor of more than 2k + 2 terms is shortened to its first and last k terms,
+// as numeratorEnds does. sep goes between factors.
+export function factoredTeX(fac, kind, k = Infinity, sep = "") {
+  const c = big(fac.c);
+  const parts = fac.f.map(([g, e]) => {
+    const ends = numeratorEnds({ num: g }, kind, 1n, k);
+    const body = endsTeX(ends);
+    if (ends.all && ends.head.length === 1) return e === 1 ? body : `{${body}}^{${e}}`;
+    return e === 1 ? `(${body})` : `(${body})^{${e}}`;
+  });
+  return (c === 1n ? "" : c === -1n ? "-" : c.toString()) + parts.join(sep);
+}
+
 const uTeX = (a, b) => monoQT(a, b);
 const powTeX = (base, e) => (e === 1 ? base : `${base}^{${e}}`);
 

@@ -193,6 +193,19 @@ export class TreeEditor {
     this._changed();
   }
 
+  // The dual (opposite) quiver: every arrow reversed. The drawing is turned
+  // upside down at the same time, so that a tidy drawing stays tidy.
+  dual() {
+    if (!this.arcs.length) return;
+    this._snapshot();
+    this.arcs = this.arcs.map(([a, b]) => [b, a]);
+    const ys = this.vertices.map((v) => v.y), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const target = new Map(this.vertices.map((v) => [v.id, { x: v.x, y: 2 * mid - v.y }]));
+    this.selected = null;
+    this._changed();
+    this._moveTo(target, true);
+  }
+
   // Replace the drawing (positions are laid out afresh). arcs in positions.
   load(m, arcs, { record = true } = {}) {
     if (record) this._snapshot();

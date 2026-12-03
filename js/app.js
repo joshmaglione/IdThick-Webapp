@@ -15,7 +15,9 @@ const POLE_LIMIT = 12;        // more poles than this are folded away
 
 // numExpanded, polesExpanded: shown in full; reset whenever the tree changes.
 // polesVisual: the poles drawn on the number line instead of listed (kept).
-const state = { n: 2, kind: "padic", numExpanded: false, polesExpanded: false, polesVisual: false };
+// numFactored: numerators that factor are shown factored (kept).
+const state = { n: 2, kind: "padic", numExpanded: false, polesExpanded: false, polesVisual: false,
+  numFactored: false };
 let index = null;
 let current = null;           // {m, idx}: the tree whose functions are shown
 let problem = "";             // why there is none, for the results card
@@ -152,6 +154,31 @@ async function fnRecord(m, idx, kind, n) {
   return (await bucket(m, b, I.parts[b]))[i];
 }
 
+// Whether the numerator as shown factors (build/factor.py): data/m<m>/factors.json
+// has, by bucket and position, 0 (a constant), 1 (irreducible) or 2 (it
+// factors); data/m<m>/f<b>.bin has the factors of bucket b, fetched only to
+// show them. Null when there is no file, as with an export not yet factored.
+const factorFiles = new Map();   // m -> promise of factors.json, or null
+const factorLists = new Map();   // "m/b" -> promise of the factors of bucket b
+async function factorInfo(m, idx, kind, n, withList) {
+  const I = await mIndex(m);
+  const kinds = (index && index.kinds) || ["padic", "topological"];
+  const at = I.loc[idx]?.[kinds.indexOf(kind)]?.[n - 1];
+  if (!at) return null;
+  const [b, i] = at;
+  if (!factorFiles.has(m)) factorFiles.set(m, getJSON(`data/m${m}/factors.json`).catch(() => null));
+  const status = (await factorFiles.get(m))?.s?.[b]?.[i];
+  if (status == null) return null;
+  if (status !== 2 || !withList) return { status, list: null };
+  const key = `${m}/${b}`;
+  if (!factorLists.has(key)) {
+    const p = getBytes(`data/m${m}/f${b}.bin`).then((bytes) => unzipJSON([bytes]));
+    p.catch(() => factorLists.delete(key));
+    factorLists.set(key, p);
+  }
+  return { status, list: (await factorLists.get(key))[i] };
+}
+
 // --------------------------------------------------------------- shapes
 // The m slider always shows the drawing's number of vertices. A shape is
 // highlighted while the drawing is that shape, however it was drawn (Random:
@@ -215,14 +242,15 @@ function syncShapes(form, m) {
 // sits, invisible, in #hint-sizer, in the same place: the line is as tall as
 // the longest of them at this width, so nothing below it moves.
 // On a touch screen: tap, and press and hold where a mouse would right-click.
-const TAP = TOUCH ? "Tap" : "Click", DEL = TOUCH ? "press and hold to delete it" : "right-click to delete it";
+const TAP = TOUCH ? "Tap" : "Click", DELETE = TOUCH ? "press and hold to delete" : "right-click to delete";
+const DEL = `${DELETE} it`;
 const HINTS = {
   empty: "Or start from a shape below.",
   arc: `${TAP} the arrow to reverse it, or ${DEL}.`,
-  selected: `${TAP} another vertex to draw an arrow to it, empty space to add one with an arrow, or this vertex again to deselect it.`,
-  vertex: `${TAP} to select this vertex, drag to move it, or ${DEL}.`,
+  selected: `${TAP} where the arrow should go, or this vertex again to deselect.`,
+  vertex: `${TAP} to select, drag to move, or ${DELETE}.`,
   pieces: (k) => `${k} pieces: draw arrows between them to make one tree.`,
-  idle: `${TAP} a vertex to draw arrows from it, or empty space to add a vertex.`,
+  idle: `${TAP} a vertex to draw arrows from it, or empty space to add one.`,
 };
 $("#hint-sizer").replaceChildren(...Object.values(HINTS)
   .map((t) => h("span", "", typeof t === "function" ? t(maxM) : t)));
@@ -336,19 +364,20 @@ let showTicket = 0;
 let shown = null;             // {m, idx, kind, n, rec, arcs, err}: what renderResult draws
 async function showResult() {
   const my = ++showTicket;
-  let rec = null, arcs = null, err = "";
+  let rec = null, arcs = null, fac = null, err = "";
   if (current) {
     const slow = setTimeout(() => { if (my === showTicket) setLoading(true); }, 150);
     try {
       rec = await fnRecord(current.m, current.idx, state.kind, state.n);
       arcs = (await mIndex(current.m)).arcs[current.idx];   // for the coincidence residue
+      if (rec) fac = await factorInfo(current.m, current.idx, state.kind, state.n, state.numFactored).catch(() => null);
     } catch (e) {
       err = String(e.message || e);
     } finally {
       clearTimeout(slow);
     }
     if (my !== showTicket) return;
-    shown = { ...current, kind: state.kind, n: state.n, rec, arcs, err };
+    shown = { ...current, kind: state.kind, n: state.n, rec, arcs, fac, err };
     showCode(shown);
   }
   setLoading(false);
@@ -536,10 +565,12 @@ function fractionView(rec, S, lhs, padic) {
 // The numerator and denominator one after the other, for the long ones.
 function splitView(rec, S, lhs, padic) {
   const out = [];
+  const fac = shown.fac;                       // {status, list} (factorInfo), or null
+  const factored = state.numFactored && fac?.status === 2 && fac.list ? fac.list : null;
   const head = h("div", "res-head");
   tex(head.appendChild(h("div", "res-title")),
     `${lhs} = ${padic ? "\\dfrac{N(q,\\,q^{-s})}{D(q,\\,q^{-s})}" : "\\dfrac{N(s)}{D(s)}"}`, { display: true });
-  head.appendChild(copyActions(rec, S, padic));
+  head.appendChild(copyActions(rec, S, padic, factored));
   out.push(head);
 
   // denominator
@@ -557,22 +588,37 @@ function splitView(rec, S, lhs, padic) {
   // numerator
   const numBlock = h("div", "block");
   const numLab = numBlock.appendChild(h("div", "block-label"));
-  numLab.append(h("span", "", "Numerator"), h("span", "sub", termsText(S.terms)));
+  numLab.append(h("span", "", "Numerator"),
+    h("span", "sub", termsText(S.terms) + (fac?.status === 1 ? " \u00B7 irreducible" : "")));
+  const toggles = numLab.appendChild(h("span", "toggles"));
+  if (fac?.status === 2) {
+    // fetching the factors, the first time, goes through showResult
+    const fb = toggles.appendChild(h("button", "link toggle", factored ? "Expand" : "Factorize"));
+    fb.setAttribute("aria-pressed", String(!!factored));
+    fb.addEventListener("click", () => {
+      state.numFactored = !factored;
+      if (factored) renderResult(); else showResult();
+    });
+  }
   const ends = Z.numeratorEnds(S, state.kind, S.sign, COMPACT_TERMS);
-  if (!ends.all) {
-    const toggle = numLab.appendChild(h("button", "link toggle",
+  if (!ends.all && !factored) {
+    const toggle = toggles.appendChild(h("button", "link toggle",
       state.numExpanded ? "Show fewer terms" : `Show all ${fmt(S.terms)} terms`));
     toggle.setAttribute("aria-expanded", String(state.numExpanded));
     toggle.addEventListener("click", () => { state.numExpanded = !state.numExpanded; renderResult(); });
   }
-  if (!ends.all && !state.numExpanded) {
+  if (factored) {
+    // a factor of many terms is shortened, as the numerator is
+    tex(numBlock.appendChild(h("div", "math-flow")),
+      `${Nn} = ${Z.factoredTeX(factored, state.kind, COMPACT_TERMS, "\\allowbreak ")}`);
+  } else if (!ends.all && !state.numExpanded) {
     tex(numBlock.appendChild(h("div", "math-flow")), `${Nn} = ${Z.endsTeX(ends)}`);
   } else if (!padic) {
     tex(numBlock.appendChild(h("div", "math-flow")), `${Nn} = ${Z.topNumeratorTeX(rec.num)}`);
   } else if (S.terms <= FULL_LIMIT) {
     tex(numBlock.appendChild(h("div", "math-flow")), `${Nn} = ${Z.padicNumeratorTeX(S.num, S.sign)}`);
   } else {
-    numBlock.appendChild(prose(h("p", "note"), "Grouped by powers of $t$. Rows are drawn as they scroll into view."));
+    numBlock.appendChild(prose(h("p", "note"), "Grouped by powers of $t$."));
     numBlock.appendChild(numeratorRows(S.num, S.sign));
   }
   out.push(numBlock, denBlock);          // as in N / D: the numerator on top
@@ -655,7 +701,7 @@ function poleLine(poles, n) {
   const radius = (o) => 2.5 * Math.sqrt(o);              // area proportional to the order
   // The same for every function, with room above the line for a dot of order 10 (the
   // highest stored); the height is in the CSS, shared with the list (.pole-line, .chips).
-  const base = 10, labelTop = 19;
+  const base = 10, labelTop = 17;
   const wrap = h("div", "pole-line");
   const svg = wrap.appendChild(document.createElementNS(SVGNS, "svg"));
   const el = (parent, tag, attrs) => {
@@ -690,26 +736,86 @@ function poleLine(poles, n) {
   return wrap;
 }
 
-// Copy Sage, Copy LaTeX and Copy link, for the header beside Z = N / D. The
-// link (the address, whose #... holds the tree, kind and rank) opens this view.
-function copyActions(rec, S, padic) {
-  const actions = h("div", "actions");
-  const sageBtn = actions.appendChild(h("button", "ghost", "Copy Sage"));
-  sageBtn.addEventListener("click", () => {
-    const code = padic ? Z.padicSage(S) : Z.topSage(rec);
-    copy(code, `Sage code copied (${fmt(code.length)} characters)`);
+// Copy, beside Z = N / D: one quiet button and its menu, SageMath (the function
+// as Sage code), LaTeX (N / D as shown) and Link (the address, whose #... holds
+// the tree, kind and rank, so it opens this view). The menu closes on a choice,
+// a click elsewhere or Escape; the arrow keys move through it.
+let openCopy = null;                       // {wrap, close} of the open menu
+document.addEventListener("click", (e) => { if (openCopy && !openCopy.wrap.contains(e.target)) openCopy.close(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openCopy) openCopy.close(true); });
+
+function svgIcon(cls, shapes) {
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  if (cls) svg.setAttribute("class", cls);
+  for (const [tag, attrs] of shapes) {
+    const e = svg.appendChild(document.createElementNS(SVGNS, tag));
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  }
+  return svg;
+}
+
+function copyActions(rec, S, padic, factored = null) {
+  const wrap = h("div", "actions copy-menu");
+  const btn = wrap.appendChild(h("button", "copy-btn"));
+  btn.type = "button";
+  btn.setAttribute("aria-haspopup", "menu");
+  btn.setAttribute("aria-expanded", "false");
+  btn.append(svgIcon("", [["rect", { x: 9, y: 9, width: 11, height: 11, rx: 2 }], ["path", { d: "M5 15V5a2 2 0 0 1 2-2h8" }]]),
+    "Copy", svgIcon("chev", [["path", { d: "M6 9l6 6 6-6" }]]));
+  const list = wrap.appendChild(h("ul", "copy-list"));
+  list.setAttribute("role", "menu");
+  list.hidden = true;
+  const choices = [
+    ["SageMath", "", () => {
+      const code = padic ? Z.padicSage(S) : Z.topSage(rec);
+      copy(code, `Sage code copied (${fmt(code.length)} characters)`);
+    }],
+    ["LaTeX", "", () => {
+      const N = factored ? Z.factoredTeX(factored, padic ? "padic" : "topological")
+        : padic ? Z.padicNumeratorTeX(S.num, S.sign) : Z.topNumeratorTeX(rec.num);
+      const D = padic ? Z.padicDenominatorTeX(S.model) : Z.topDenominatorTeX(rec.den);
+      const code = `\\frac{${N}}{${D}}`;
+      copy(code, `LaTeX copied (${fmt(code.length)} characters)`);
+    }],
+    ["Link", "A link that opens this tree, kind and rank", () => copy(location.href, "Link to this view copied")],
+  ];
+  const close = (refocus = false) => {
+    list.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (openCopy && openCopy.wrap === wrap) openCopy = null;
+    if (refocus) btn.focus();
+  };
+  const items = choices.map(([label, title, act]) => {
+    const li = list.appendChild(h("li"));
+    li.setAttribute("role", "none");
+    const b = li.appendChild(h("button", "", label));
+    b.type = "button";
+    b.tabIndex = -1;
+    b.setAttribute("role", "menuitem");
+    if (title) b.title = title;
+    b.addEventListener("click", () => { close(true); act(); });
+    return b;
   });
-  const texBtn = actions.appendChild(h("button", "ghost", "Copy LaTeX"));
-  texBtn.addEventListener("click", () => {
-    const N = padic ? Z.padicNumeratorTeX(S.num, S.sign) : Z.topNumeratorTeX(rec.num);
-    const D = padic ? Z.padicDenominatorTeX(S.model) : Z.topDenominatorTeX(rec.den);
-    const code = `\\frac{${N}}{${D}}`;
-    copy(code, `LaTeX copied (${fmt(code.length)} characters)`);
+  const open = () => {
+    if (openCopy) openCopy.close();
+    list.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    openCopy = { wrap, close };
+    items[0].focus();
+  };
+  btn.addEventListener("click", () => (list.hidden ? open() : close()));
+  btn.addEventListener("keydown", (e) => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && list.hidden) { e.preventDefault(); open(); }
   });
-  const linkBtn = actions.appendChild(h("button", "ghost", "Copy link"));
-  linkBtn.title = "A link that opens this tree, kind and rank";
-  linkBtn.addEventListener("click", () => copy(location.href, "Link to this view copied"));
-  return actions;
+  list.addEventListener("keydown", (e) => {
+    const i = items.indexOf(document.activeElement);
+    const go = { ArrowDown: i + 1, ArrowUp: i - 1 + items.length, Home: 0, End: items.length - 1 }[e.key];
+    if (go !== undefined) { e.preventDefault(); items[go % items.length].focus(); }
+    else if (e.key === "Tab") close();
+  });
+  return wrap;
 }
 
 // The binomial form of a p-adic record, worked out once: for 298 functions it
@@ -769,6 +875,7 @@ function bindControls() {
     b.addEventListener("click", () => { state.kind = b.dataset.kind; writeHash(); syncControls(); showResult(); });
   }
   $("[data-act=tidy]").addEventListener("click", () => editor.tidy());
+  $("[data-act=dual]").addEventListener("click", () => editor.dual());
   $("[data-act=undo]").addEventListener("click", () => editor.undo());
   $("[data-act=clear]").addEventListener("click", () => editor.clear());
   for (const b of tiles) b.addEventListener("click", () => drawShape(b.dataset.shape, mSlider.value));
